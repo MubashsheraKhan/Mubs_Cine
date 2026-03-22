@@ -1,0 +1,684 @@
+<html>
+ <head> 
+  <meta charset="utf-8"> 
+  <meta name="viewport" content="width=device-width,initial-scale=1"> 
+  <title>MubsCine — Advanced Movie Ticket Booking</title> 
+  <meta name="description" content="MubsCine — single-file advanced demo with splash, audio toggle, login/signup, seat categories, promo codes &amp; simulated payment."> 
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&amp;display=swap" rel="stylesheet"> 
+  <style>
+    :root{
+      --bg:#05060a; --card:#0f1720; --muted:#98a0aa; --accent:#ff3b3b; --accent-2:#ff8a8a; --glass: rgba(255,255,255,0.02);
+      --success:#19b56a; --danger:#ff3b3b; --vip:#ffd166;
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%;background:radial-gradient(1200px 600px at 10% 10%, rgba(255,59,59,0.05), transparent), linear-gradient(180deg,#02050a 0%, #07111a 100%);color:#e6eef6}
+    a{text-decoration:none;color:inherit}
+    img{max-width:100%;display:block}
+
+    /* layout */
+    .wrap{max-width:1200px;margin:0 auto;padding:20px;opacity:1;transition:all .5s ease}
+    header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 0}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:64px;height:64px;border-radius:14px;background:linear-gradient(135deg,var(--accent),#8b1e1e);display:flex;align-items:center;justify-content:center;font-weight:800;box-shadow:0 10px 30px rgba(139,30,30,0.18);font-size:18px}
+    .brand h1{font-size:20px}
+    .nav{display:flex;align-items:center;gap:12px}
+    .btn{background:var(--accent);border:none;padding:10px 14px;border-radius:10px;color:#fff;font-weight:600;cursor:pointer}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.04)}
+    .search{background:var(--glass);padding:8px 12px;border-radius:12px;display:flex;gap:8px;align-items:center}
+    .search input{background:transparent;border:none;outline:none;color:#e6eef6}
+
+    main{display:grid;grid-template-columns:1fr 380px;gap:20px}
+    @media(max-width:980px){ main{grid-template-columns:1fr} }
+
+    /* cards */
+    .card{background:linear-gradient(180deg,var(--card),#071722);padding:16px;border-radius:14px;box-shadow:0 10px 30px rgba(2,6,12,0.6);}
+    .movies-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+    .movie{display:flex;flex-direction:column;border-radius:12px;overflow:hidden;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));transition:transform .22s ease, box-shadow .22s ease}
+    .movie:hover{transform:translateY(-8px);box-shadow:0 30px 60px rgba(0,0,0,0.6)}
+    .poster{height:320px;background-size:cover;background-position:center}
+    .info{padding:12px}
+    .meta{display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:13px}
+    h3{font-size:16px}
+
+    /* seatmap sidebar */
+    .sidebar{position:sticky;top:24px}
+    .seatmap{display:grid;grid-template-columns:repeat(8,1fr);gap:8px;padding:12px;background:var(--glass);border-radius:10px}
+    .seat{height:34px;border-radius:8px;background:linear-gradient(180deg,#0b0f12,#091216);display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--muted);cursor:pointer;border:1px solid rgba(255,255,255,0.02)}
+    .seat.available:hover{transform:translateY(-6px)}
+    .seat.selected{background:linear-gradient(180deg,var(--accent),#b13a3a);color:#fff;border:1px solid rgba(255,255,255,0.06)}
+    .seat.booked{background:rgba(255,255,255,0.02);color:#777;cursor:not-allowed}
+    .seat.vip{box-shadow:0 4px 14px rgba(255,209,102,0.06);border:1px solid rgba(255,209,102,0.06)}
+
+    /* modal */
+    .modal-backdrop{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,0.6);z-index:50;padding:18px}
+    .modal{width:100%;max-width:980px;background:linear-gradient(180deg,#0d1418,#071018);border-radius:12px;padding:18px}
+    .flex{display:flex;gap:12px}
+    .col{flex:1}
+    input,select,textarea{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:10px;border-radius:8px;color:#e6eef6;outline:none}
+    label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+
+    /* controls */
+    .filters{display:flex;gap:8px;flex-wrap:wrap}
+    .pill{background:rgba(255,255,255,0.02);padding:8px 10px;border-radius:999px;font-size:13px;color:var(--muted);cursor:pointer}
+    .pill.active{border:1px solid rgba(255,255,255,0.04);color:#fff}
+
+    /* ticket */
+    .ticket{background:linear-gradient(90deg,#071018, #0f1418);border-radius:12px;padding:14px;border:1px solid rgba(255,255,255,0.03)}
+
+    /* footer */
+    footer{margin-top:28px;padding:18px 0;text-align:center;color:var(--muted);font-size:13px}
+    footer strong{color:#fff}
+
+    /* splash */
+    .splash{position:fixed;inset:0;background:linear-gradient(135deg, rgba(2,6,12,0.95), rgba(7,17,26,0.98));display:flex;align-items:center;justify-content:center;z-index:9999;flex-direction:column;padding:24px;transition:opacity .7s ease,transform .7s ease}
+    .splash.hidden{opacity:0;transform:translateY(-20px);pointer-events:none}
+    .splash .card{max-width:780px;text-align:center}
+    .splash h1{font-size:34px;margin-bottom:8px}
+    .splash p{color:var(--muted);margin-bottom:20px}
+    .splash .logo{width:84px;height:84px;border-radius:16px;font-size:22px;display:flex;align-items:center;justify-content:center;transform-origin:center;animation:logo-bob 3s ease-in-out infinite}
+    @keyframes logo-bob{0%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-8px) rotate(4deg)}100%{transform:translateY(0) rotate(0deg)}}
+
+    /* small screens */
+    @media(max-width:640px){
+      .poster{height:200px}
+      .seat{height:30px;font-size:11px}
+      .logo{width:56px;height:56px}
+      .splash h1{font-size:28px}
+    }
+
+    /* animation helpers */
+    .fadeIn{animation:fadeIn .28s ease both}
+    @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+    .row{display:flex;align-items:center;gap:8px}
+    .space-between{display:flex;align-items:center;justify-content:space-between}
+    .muted{color:var(--muted)}
+    .badge{background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:8px;font-size:12px}
+  </style> 
+ </head> 
+ <body> <!-- Audio for demo (muted by default) --> 
+  <audio id="bgAudio" loop="" src=""></audio> <!-- Preload a short royalty-free ambient tone (optional).
+       Leave src empty to avoid auto-download; user can toggle Play to load & play. --> <!-- SPLASH / WELCOME --> 
+  <div id="splash" class="splash" aria-hidden="false"> 
+   <div class="card" role="dialog" aria-modal="true"> 
+    <div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:12px"> 
+     <div id="splashLogo" class="logo">
+      MCS
+     </div> 
+     <div style="text-align:left"> 
+      <h1>Welcome to MubsCine</h1> 
+      <div class="muted">
+       Advanced demo — splash &amp; startup flow with audio toggle
+      </div> 
+     </div> 
+    </div> 
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"> <button class="btn" id="enterSite">Enter</button> <button class="btn ghost" id="skipSplash">Skip</button> <button class="btn ghost" id="audioToggle" title="Toggle background audio" style="display:flex;align-items:center;gap:8px">🔈 Audio</button> 
+    </div> 
+    <div style="margin-top:12px;color:var(--muted);font-size:13px">
+      Tip: click Enter to enable audio and animations (browsers require user interaction to play audio). 
+    </div> 
+   </div> 
+  </div> <!-- App root is visible but we'll keep splash on top until hidden --> 
+  <div class="wrap" id="appRoot" aria-hidden="true"> 
+   <header> 
+    <div class="brand"> 
+     <div class="logo">
+      MCS
+     </div> 
+     <div> 
+      <h1>MubsCine</h1> 
+      <div class="muted">
+       Smart booking • seat category • printable tickets
+      </div> 
+     </div> 
+    </div> 
+    <div class="nav"> 
+     <div class="search"> 
+      <svg width="16" height="16" viewbox="0 0 24 24" fill="none">
+       <path d="M21 21l-4.35-4.35" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"></path>
+      </svg> 
+      <input id="searchBox" placeholder="Search movies, genres..."> 
+     </div> 
+     <div id="userArea" class="row"></div> 
+    </div> 
+   </header> 
+   <main> 
+    <section> 
+     <div class="card"> 
+      <div class="space-between" style="margin-bottom:12px"> 
+       <div> 
+        <h2 style="font-size:18px">Now Showing</h2> 
+        <div class="muted">
+         Choose a movie — select showtime &amp; seat category
+        </div> 
+       </div> 
+       <div class="row"> 
+        <div class="filters" id="genreFilter"></div> <button class="btn ghost" id="openLogin">Login / Signup</button> 
+       </div> 
+      </div> 
+      <div style="margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"> 
+       <div class="pill active" id="filterAll">
+        All
+       </div> 
+       <div class="pill" id="filterAction">
+        Action
+       </div> 
+       <div class="pill" id="filterDrama">
+        Drama
+       </div> 
+       <div class="pill" id="filterSci">
+        Sci-Fi
+       </div> 
+       <div class="pill" id="filterRom">
+        Romance
+       </div> 
+       <div class="pill" id="filterHorror">
+        Horror
+       </div> 
+       <div style="margin-left:auto;display:flex;gap:8px;align-items:center"> <label class="muted" style="font-size:13px">Promo</label> 
+        <input id="promoInput" placeholder="PROMO10" style="width:140px"> <button class="btn ghost" id="applyPromo">Apply</button> 
+       </div> 
+      </div> 
+      <div class="movies-grid" id="moviesGrid"></div> 
+     </div> 
+     <div style="height:18px"></div> 
+     <div class="card"> 
+      <h3>Your Bookings &amp; Profile</h3> 
+      <div id="bookingsList" class="muted" style="margin-top:10px;min-height:80px">
+       Please login to see bookings.
+      </div> 
+      <div style="margin-top:12px;display:flex;gap:8px"> <button class="btn ghost" id="exportJSON">Export Bookings (JSON)</button> <button class="btn ghost" id="exportCSV">Export (CSV)</button> <button class="btn ghost" id="clearData">Clear Demo Data</button> 
+      </div> 
+     </div> 
+    </section> 
+    <aside class="sidebar"> 
+     <div class="card"> 
+      <div class="space-between" style="margin-bottom:10px"> 
+       <div> 
+        <div class="muted">
+         Selected Movie
+        </div> 
+        <h3 id="selMovieTitle">— none —</h3> 
+        <div class="muted" id="selShowtime">
+         Pick a showtime
+        </div> 
+       </div> 
+       <div class="badge">
+        Price: ₹<span id="ticketPrice">0</span>
+       </div> 
+      </div> 
+      <div style="margin-bottom:10px"> <label class="muted">Showtime</label> <select id="showtimeSelect"></select> 
+      </div> 
+      <div style="margin-bottom:10px"> <label class="muted">Seat Category</label> 
+       <div style="display:flex;gap:8px"> 
+        <div class="pill active" id="catRegular">
+         Regular
+        </div> 
+        <div class="pill" id="catVIP">
+         VIP (+₹60)
+        </div> 
+       </div> 
+      </div> 
+      <div style="margin-bottom:10px"> <label class="muted">Seats</label> 
+       <div class="seatmap" id="seatmap"></div> 
+       <div class="muted" style="margin-top:8px">
+        Legend: <span style="display:inline-block;width:12px;height:12px;background:var(--accent);margin:0 6px 0 8px;border-radius:3px;vertical-align:middle"></span> Selected <span style="display:inline-block;width:12px;height:12px;background:rgba(255,255,255,0.03);margin:0 6px 0 12px;border-radius:3px;vertical-align:middle"></span> Booked <span style="display:inline-block;width:12px;height:12px;background:var(--vip);margin:0 6px 0 12px;border-radius:3px;vertical-align:middle"></span> VIP 
+       </div> 
+      </div> 
+      <div class="space-between" style="margin-top:12px"> 
+       <div> 
+        <div class="muted">
+         Seats
+        </div> 
+        <div id="selSeats" style="font-weight:700">
+         0
+        </div> 
+       </div> 
+       <div> 
+        <div class="muted">
+         Total
+        </div> 
+        <div style="font-weight:800;font-size:18px">
+         ₹<span id="selTotal">0</span>
+        </div> 
+       </div> 
+      </div> 
+      <div style="margin-top:14px" class="row"> <button class="btn" id="checkoutBtn">Checkout</button> <button class="btn ghost" id="resetSeats">Reset</button> 
+      </div> 
+     </div> 
+     <div style="height:12px"></div> 
+     <div class="card"> 
+      <h4>Demo Notes</h4> 
+      <div class="muted small">
+       All data uses localStorage. To connect to a backend, replace storage calls with API requests. This demo includes simulated payment and promo code logic.
+      </div> 
+     </div> 
+    </aside> 
+   </main> 
+   <footer>
+     Developed by <strong>Mubashshera Anjum Sajid Khan &amp; Tejaswini Dilip Pawar</strong> — MubsCine Demo for Mini Project Demonstration @SSGBCOET • © <span id="year"></span> 
+   </footer> 
+  </div> <!-- Modal --> 
+  <div id="modalBack" class="modal-backdrop" aria-hidden="true"> 
+   <div class="modal fadeIn" role="dialog"> 
+    <div class="flex"> 
+     <div class="col" style="max-width:380px"> 
+      <div id="authArea"> 
+       <h3 id="authTitle">Welcome</h3> 
+       <div style="margin-top:12px"> <label>Email</label> 
+        <input id="authEmail" placeholder="you@example.com"> 
+       </div> 
+       <div style="margin-top:10px"> <label>Password</label> 
+        <input id="authPassword" type="password" placeholder="password"> 
+       </div> 
+       <div style="margin-top:10px" class="row"> <button class="btn" id="authSubmit">Login</button> <button class="btn ghost" id="switchAuth">Switch to Signup</button> 
+       </div> 
+       <div style="margin-top:12px;color:var(--muted);font-size:13px">
+        Demo account: <strong>demo@MubsCine.test</strong> / <strong>demodemo</strong>
+       </div> 
+      </div> 
+     </div> 
+     <div class="col"> 
+      <div id="modalContent"></div> 
+     </div> 
+    </div> 
+   </div> 
+  </div> 
+  <script>
+    /* ========== Utilities ========== */
+    const $ = (s, el=document) => el.querySelector(s);
+    const $$ = (s, el=document) => [...el.querySelectorAll(s)];
+    const uid = (n=8) => Math.random().toString(36).slice(2, 2+n);
+    const nowYear = new Date().getFullYear(); document.getElementById('year').textContent = nowYear;
+
+    async function hashText(text){
+      const enc = new TextEncoder();
+      const data = enc.encode(text);
+      const hash = await crypto.subtle.digest('SHA-256', data);
+      return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2,'0')).join('');
+    }
+
+    /* ========== App State ========== */
+    const app = {
+      movies: [
+        {id:'m1', title:'Kabhi Khushi Kabhie Gham', genre:'Drama', runtime:'2h 10m', rating:'8.1', price:220, poster:'https://upload.wikimedia.org/wikipedia/en/4/4d/Kabhi_Khushi_Kabhie_Gham..._poster.jpg'},
+        {id:'m2', title:'Aurora Dreams', genre:'Drama', runtime:'1h 55m', rating:'7.8', price:180, poster:'https://source.boomplaymusic.com/group10/M00/10/30/0f700e9d205a4f9fbd261ecdde41378c_464_464.jpg'},
+        {id:'m3', title:'Stardust Racing', genre:'Sci-Fi', runtime:'2h 5m', rating:'8.5', price:260, poster:'https://images.unsplash.com/photo-1524985069026-dd778a71c7b4?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=7a8b9c0d1e2f3a4b5c6d7e8f9a0b1c2d'},
+        {id:'m4', title:'The Last Melody', genre:'Romance', runtime:'2h 0m', rating:'7.4', price:160, poster:'https://images.unsplash.com/photo-1511379938547-c1f69419868d?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=abcdef1234567890abcdef1234567890'},
+        {id:'m5', title:'Ghosts of Bengal', genre:'Horror', runtime:'1h 45m', rating:'6.9', price:150, poster:'https://images.unsplash.com/photo-1478720568477-152d9b164e26?q=80&w=800&auto=format&fit=crop&ixlib=rb-4.0.3&s=beefcafe1234567890beefcafe1234567'},
+    {id:'m6', title:'3 Idiots', genre:'Drama', runtime:'1h 45m', rating:'9.5', price:120, poster:'https://ik.imagekit.io/aewdwh836/IMG-20250407-WA0056.jpg?updatedAt=1762752283704'}
+      ],
+      bookings: JSON.parse(localStorage.getItem('cx_bookings')||'[]'),
+      users: JSON.parse(localStorage.getItem('cx_users')||'[]'),
+      session: JSON.parse(localStorage.getItem('cx_session')||'null'),
+      selected: { movieId:null, showtime:null, seats:[], category:'regular', promo:null, discount:0 }
+    };
+
+    /* Ensure demo user exists */
+    (async()=>{
+      if(!app.users.find(u=>u.email==='demo@MubsCine.test')){
+        const pw = await hashText('demodemo');
+        app.users.push({id:uid(6), email:'demo@MubsCine.test', password:pw, name:'Demo User'});
+        localStorage.setItem('cx_users', JSON.stringify(app.users));
+      }
+    })();
+
+    /* ========== Renderers ========== */
+    function renderMovies(filter=''){
+      const grid = $('#moviesGrid'); grid.innerHTML = '';
+      const q = filter.trim().toLowerCase();
+      const list = app.movies.filter(m => !q || (m.title + m.genre).toLowerCase().includes(q));
+      list.forEach(m => {
+        const el = document.createElement('div'); el.className = 'movie';
+        el.innerHTML = `
+          <div class="poster" style="background-image:url('${m.poster}')"></div>
+          <div class="info">
+            <div class="meta"><div>${m.genre}</div><div>⭐ ${m.rating}</div></div>
+            <h3>${m.title}</h3>
+            <div class="muted">${m.runtime} • ₹${m.price}</div>
+            <div style="margin-top:8px;display:flex;gap:8px">
+              <button class="btn" data-action="select" data-id="${m.id}">Select</button>
+              <button class="btn ghost" data-action="details" data-id="${m.id}">Details</button>
+              <button class="btn ghost" data-action="trail" data-id="${m.id}">Trailer</button>
+            </div>
+          </div>`;
+        grid.appendChild(el);
+      });
+    }
+
+    function renderShowtimes(movieId){
+      const sel = $('#showtimeSelect'); sel.innerHTML = '';
+      if(!movieId) return;
+      const times = [];
+      const base = new Date(); base.setHours(10,0,0,0);
+      for(let i=0;i<6;i++){
+        const t = new Date(base.getTime() + i*1000*60*60*2 + (Math.floor(Math.random()*4)*1000*60*30));
+        times.push(t.toLocaleString());
+      }
+      times.forEach(t => { const opt = document.createElement('option'); opt.value = t; opt.textContent = t; sel.appendChild(opt); });
+    }
+
+    function renderSeatmap(){
+      const map = $('#seatmap'); map.innerHTML = '';
+      const movieId = app.selected.movieId; const showtime = app.selected.showtime;
+      if(!movieId || !showtime){ map.innerHTML = '<div class="muted">Choose movie & showtime</div>'; updateSelectionUI(); return; }
+      const key = `${movieId}__${showtime}`;
+      const booked = new Set((app.bookings.filter(b=>b.showKey===key).flatMap(b=>b.seats)));
+      for(let r=0;r<8;r++){
+        for(let c=0;c<8;c++){
+          const num = String.fromCharCode(65+r)+(c+1);
+          const div = document.createElement('div'); div.className = 'seat';
+          if(booked.has(num)){ div.classList.add('booked'); div.textContent = num; }
+          else {
+            div.classList.add('available');
+            if(r<2) div.classList.add('vip');
+            div.textContent = num;
+            div.onclick = ()=> toggleSeat(num);
+          }
+          if(app.selected.seats.includes(num)) div.classList.add('selected');
+          map.appendChild(div);
+        }
+      }
+      updateSelectionUI();
+    }
+
+    function updateSelectionUI(){
+      const movie = app.movies.find(m=>m.id===app.selected.movieId);
+      $('#selMovieTitle').textContent = movie? movie.title : '— none —';
+      $('#ticketPrice').textContent = movie? movie.price: 0;
+      $('#selSeats').textContent = app.selected.seats.length;
+      const base = movie? movie.price:0;
+      let total = 0;
+      app.selected.seats.forEach(s => {
+        const row = s.charCodeAt(0)-65;
+        total += base + (row<2 && app.selected.category==='vip'?60:0);
+      });
+      if(app.selected.discount) total = Math.max(0, Math.round(total*(1 - app.selected.discount)));
+      $('#selTotal').textContent = total;
+    }
+
+    function renderBookings(){
+      const list = $('#bookingsList');
+      if(!app.session){ list.innerHTML = 'Please login to see your bookings.'; return; }
+      const userBookings = app.bookings.filter(b=>b.userId===app.session.userId);
+      if(!userBookings.length){ list.innerHTML = 'You have no bookings yet.'; return; }
+      list.innerHTML = userBookings.map(b=>{
+        const m = app.movies.find(x=>x.id===b.movieId);
+        return `<div style="padding:8px;border-radius:8px;background:rgba(255,255,255,0.02);margin-bottom:8px">
+          <div style="display:flex;justify-content:space-between"><strong>${m.title}</strong><span class="muted">${b.showtime}</span></div>
+          <div class="muted">Seats: ${b.seats.join(', ')} • ₹${b.total}</div>
+          <div style="margin-top:8px;display:flex;gap:8px">
+            <button class="btn ghost" data-id="${b.id}" data-act="print">View / Print</button>
+            <button class="btn ghost" data-id="${b.id}" data-act="del">Cancel</button>
+          </div></div>`;
+      }).join('');
+    }
+
+    /* ========== Actions ========== */
+    function toggleSeat(seat){
+      if(!app.selected.movieId || !app.selected.showtime) return alert('Pick movie & showtime first');
+      const idx = app.selected.seats.indexOf(seat);
+      if(idx>-1) app.selected.seats.splice(idx,1);
+      else app.selected.seats.push(seat);
+      renderSeatmap();
+    }
+
+    async function handleAuth(action){
+      const email = $('#authEmail').value.trim(); const pw = $('#authPassword').value;
+      if(!email || !pw) return alert('Fill credentials');
+      const h = await hashText(pw);
+      if(action==='login'){
+        const user = app.users.find(u=>u.email===email && u.password===h);
+        if(!user) return alert('Invalid credentials');
+        app.session = { userId:user.id, email:user.email, name:user.name||'' };
+        localStorage.setItem('cx_session', JSON.stringify(app.session));
+        $('#modalBack').style.display = 'none'; $('#modalBack').setAttribute('aria-hidden','true');
+        renderUserArea(); renderBookings(); alert('Logged in as '+user.email);
+      } else {
+        if(app.users.find(u=>u.email===email)) return alert('Email already registered');
+        const newUser = { id:uid(6), email, password:h, name:email.split('@')[0] };
+        app.users.push(newUser); localStorage.setItem('cx_users', JSON.stringify(app.users));
+        app.session = { userId:newUser.id, email:newUser.email, name:newUser.name };
+        localStorage.setItem('cx_session', JSON.stringify(app.session));
+        $('#modalBack').style.display = 'none'; $('#modalBack').setAttribute('aria-hidden','true');
+        renderUserArea(); renderBookings(); alert('Signup successful — welcome '+newUser.email);
+      }
+    }
+
+    function logout(){ localStorage.removeItem('cx_session'); app.session = null; renderUserArea(); renderBookings(); }
+
+    function openModal(html){ $('#modalBack').style.display='flex'; $('#modalBack').setAttribute('aria-hidden','false'); $('#modalContent').innerHTML = html; }
+    function closeModal(){ $('#modalBack').style.display='none'; $('#modalBack').setAttribute('aria-hidden','true'); }
+
+    function applyPromo(code){
+      if(!code) return alert('Enter promo code');
+      const c = code.trim().toUpperCase();
+      if(c==='PROMO10'){ app.selected.discount = 0.10; app.selected.promo='PROMO10'; alert('Applied 10% off'); }
+      else if(c==='VIP50'){ app.selected.discount = 0.50; app.selected.promo='VIP50'; alert('Applied 50% off'); }
+      else { app.selected.discount = 0; app.selected.promo = null; alert('Invalid promo'); }
+      updateSelectionUI();
+    }
+
+    function checkout(){
+      if(!app.session) return alert('Please login to checkout');
+      if(!app.selected.movieId || !app.selected.showtime || !app.selected.seats.length) return alert('Pick movie, showtime and seats');
+      const movie = app.movies.find(m=>m.id===app.selected.movieId);
+      const base = movie.price;
+      let total = 0;
+      app.selected.seats.forEach(s=>{
+        const row = s.charCodeAt(0)-65;
+        total += base + (row<2 && app.selected.category==='vip'?60:0);
+      });
+      if(app.selected.discount) total = Math.max(0, Math.round(total*(1 - app.selected.discount)));
+      const html = `
+        <div class="ticket">
+          <h4>${movie.title}</h4>
+          <div class="muted">Show: ${app.selected.showtime}</div>
+          <div style="margin-top:8px">Seats: <strong>${app.selected.seats.join(', ')}</strong></div>
+          <div style="margin-top:8px">Category: <strong>${app.selected.category}</strong></div>
+          <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div class="muted">Payable</div>
+              <div style="font-weight:800;font-size:20px">₹${total}</div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn" id="payCard">Pay with Card (Sim)</button>
+              <button class="btn ghost" id="payUPI">Pay with UPI (Sim)</button>
+            </div>
+          </div>
+        </div>`;
+      openModal(html);
+      $('#payCard').onclick = ()=> finalizeBooking(total);
+      $('#payUPI').onclick = ()=> finalizeBooking(total);
+    }
+
+    function finalizeBooking(total){
+      const id = 'B' + Date.now().toString(36).toUpperCase();
+      const showKey = `${app.selected.movieId}__${app.selected.showtime}`;
+      const booking = { id, userId:app.session.userId, movieId:app.selected.movieId, showtime:app.selected.showtime, seats:[...app.selected.seats], total, created:new Date().toISOString(), showKey, category:app.selected.category, promo:app.selected.promo||null };
+      app.bookings.push(booking); localStorage.setItem('cx_bookings', JSON.stringify(app.bookings));
+      app.selected.seats = []; app.selected.discount = 0; app.selected.promo = null;
+      closeModal(); renderSeatmap(); renderBookings(); alert('Booking confirmed — '+id);
+    }
+
+    function printTicket(bookingId){
+      const b = app.bookings.find(x=>x.id===bookingId); if(!b) return;
+      const m = app.movies.find(x=>x.id===b.movieId);
+      const html = `<html><head><title>Ticket ${b.id}</title></head><body style="font-family:Inter,sans-serif;background:#070b10;color:#e6eef6;padding:24px"><div style="max-width:600px;margin:auto;background:#071220;padding:20px;border-radius:12px"><h2 style="margin-bottom:6px">${m.title}</h2><div style="color:#9aa6b0">Booking ID: ${b.id}</div><div style="margin-top:12px">Showtime: ${b.showtime}</div><div style="margin-top:8px">Seats: ${b.seats.join(', ')}</div><div style="margin-top:8px">Category: ${b.category}</div><div style="margin-top:8px">Total Paid: ₹${b.total}</div><div style="margin-top:16px">Generated: ${new Date(b.created).toLocaleString()}</div></div></body></html>`;
+      const w = window.open('','_blank'); w.document.write(html); w.document.close();
+    }
+
+    /* ========== Export & Helpers ========== */
+    function download(filename, content){
+      const a = document.createElement('a');
+      const blob = new Blob([content], {type:'application/octet-stream'});
+      a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+    }
+    function exportJSON(){ if(!app.session) return alert('Login to export'); const data = app.bookings.filter(b=>b.userId===app.session.userId); download('bookings.json', JSON.stringify(data, null, 2)); }
+    function exportCSV(){ if(!app.session) return alert('Login to export'); const rows = [['id','movie','showtime','seats','total','created']]; app.bookings.filter(b=>b.userId===app.session.userId).forEach(b=>{ const m = app.movies.find(x=>x.id===b.movieId); rows.push([b.id,m.title,b.showtime,`\"${b.seats.join(';')}\"`,b.total,b.created]); }); const csv = rows.map(r=>r.join(',')).join('\n'); download('bookings.csv', csv); }
+
+    /* ========== Events & Wiring ========== */
+    document.addEventListener('click', e=>{
+      const target = e.target.closest('[data-action]');
+      if(target){
+        const act = target.dataset.action; const id = target.dataset.id;
+        if(act==='select'){
+          app.selected.movieId = id; renderShowtimes(id); renderSeatmap(); renderMovies(); updateSelectionUI();
+          setTimeout(()=>{ const s = $('#showtimeSelect'); if(s.options.length){ s.selectedIndex = 0; app.selected.showtime = s.value; renderSeatmap(); updateSelectionUI(); } }, 60);
+        }
+        if(act==='details'){ const m = app.movies.find(x=>x.id===id); const html = `<h3 style="margin-top:0">${m.title}</h3><div class="muted">${m.genre} • ${m.runtime} • ⭐ ${m.rating}</div><p style="margin-top:10px;color:var(--muted)">A captivating experience — demo description here. Replace with real content.</p>`; openModal(html); }
+        if(act==='trail'){ alert('Trailer simulation — replace with real video embed'); }
+      }
+
+      const btn = e.target.closest('[data-act]');
+      if(btn){
+        const act = btn.dataset.act; const id = btn.dataset.id;
+        if(act==='print') printTicket(id);
+        if(act==='del'){ if(confirm('Cancel booking?')){ app.bookings = app.bookings.filter(b=>b.id!==id); localStorage.setItem('cx_bookings', JSON.stringify(app.bookings)); renderBookings(); renderSeatmap(); } }
+      }
+    });
+
+    /* Input wiring */
+    $('#searchBox').addEventListener('input', e=> renderMovies(e.target.value));
+    $('#openLogin').addEventListener('click', ()=> {
+      $('#modalBack').style.display = 'flex'; $('#modalBack').setAttribute('aria-hidden','false');
+      $('#authTitle').textContent='Login to MubsCine'; $('#authSubmit').textContent='Login'; $('#switchAuth').textContent='Switch to Signup';
+      $('#authSubmit').onclick = ()=> handleAuth('login');
+      $('#switchAuth').onclick = ()=> { $('#authTitle').textContent='Signup to MubsCine'; $('#authSubmit').textContent='Signup'; $('#switchAuth').textContent='Switch to Login'; $('#authSubmit').onclick = ()=> handleAuth('signup'); };
+      $('#authEmail').value=''; $('#authPassword').value='';
+    });
+
+    $('#showtimeSelect').addEventListener('change', e=> { app.selected.showtime = e.target.value; renderSeatmap(); });
+    $('#resetSeats').addEventListener('click', ()=> { app.selected.seats = []; renderSeatmap(); updateSelectionUI(); });
+    $('#checkoutBtn').addEventListener('click', ()=> checkout());
+    $('#modalBack').addEventListener('click', (e)=> { if(e.target === document.getElementById('modalBack')) closeModal(); });
+    $('#applyPromo').addEventListener('click', ()=> applyPromo($('#promoInput').value));
+    $('#catVIP').addEventListener('click', ()=> { $('#catVIP').classList.add('active'); $('#catRegular').classList.remove('active'); app.selected.category = 'vip'; updateSelectionUI(); });
+    $('#catRegular').addEventListener('click', ()=> { $('#catRegular').classList.add('active'); $('#catVIP').classList.remove('active'); app.selected.category = 'regular'; updateSelectionUI(); });
+
+    $('#exportJSON').addEventListener('click', ()=> exportJSON());
+    $('#exportCSV').addEventListener('click', ()=> exportCSV());
+    $('#clearData').addEventListener('click', ()=> { if(confirm('Clear all demo bookings and users?')){ localStorage.removeItem('cx_bookings'); localStorage.removeItem('cx_users'); localStorage.removeItem('cx_session'); app.bookings = []; app.users = []; app.session = null; renderUserArea(); renderBookings(); renderSeatmap(); alert('Cleared demo data'); } });
+
+    $$('#filterAll, #filterAction, #filterDrama, #filterSci, #filterRom, #filterHorror').forEach(el => el.addEventListener('click', e => {
+      $$('.pill').forEach(p => p.classList.remove('active')); e.target.classList.add('active');
+      const map = { filterAll:'', filterAction:'Action', filterDrama:'Drama', filterSci:'Sci-Fi', filterRom:'Romance', filterHorror:'Horror' };
+      renderMovies(map[e.target.id]);
+    }));
+
+    /* Auth area (user area) */
+    function renderUserArea(){
+      const el = $('#userArea'); el.innerHTML = '';
+      if(app.session){
+        const name = app.session.name || app.session.email;
+        const wrap = document.createElement('div'); wrap.className = 'row';
+        wrap.innerHTML = `<div class="muted">Hi, <strong>${name}</strong></div><button class="btn ghost" id="logoutBtn">Logout</button>`;
+        el.appendChild(wrap);
+        $('#logoutBtn').onclick = ()=> logout();
+      } else {
+        const btn = document.createElement('button'); btn.className = 'btn'; btn.textContent = 'Login / Signup'; btn.onclick = ()=> $('#openLogin').click(); el.appendChild(btn);
+      }
+    }
+
+    /* ========== Splash & Audio controls (fixed & robust) ========== */
+    const splashEl = document.getElementById('splash');
+    const appRoot = document.getElementById('appRoot');
+    const bgAudio = document.getElementById('bgAudio');
+    const audioToggle = document.getElementById('audioToggle');
+
+    // audio: user may toggle; we don't set src to avoid auto-download; optional: set src to a small audio file if desired
+    // bgAudio.src = 'path/to/ambient.mp3'; // OPTIONAL: uncomment and provide valid file path if you want audio preload
+
+    // Toggle audio play/pause (user gesture)
+    audioToggle.addEventListener('click', async ()=>{
+      try {
+        if(!bgAudio.src){ // no source set: show message
+          alert('No background audio source provided. To enable music, set bgAudio.src in the HTML.');
+          return;
+        }
+        if(bgAudio.paused){
+          await bgAudio.play(); audioToggle.textContent = '🔊 Audio: On';
+        } else {
+          bgAudio.pause(); audioToggle.textContent = '🔈 Audio: Off';
+        }
+      } catch(err){
+        console.warn('Audio play blocked or error', err);
+      }
+    });
+
+    // Unified function to hide splash with animations and safe fallback
+    function hideSplashAndRevealApp(){
+      try {
+        // Add hidden class to animate
+        splashEl.classList.add('hidden');
+        splashEl.setAttribute('aria-hidden','true');
+
+        // After animation finishes, remove from DOM flow
+        const removeSplash = ()=> {
+          try { splashEl.style.display = 'none'; } catch(e){ /*ignore*/ }
+          // Make sure app is accessible
+          appRoot.setAttribute('aria-hidden','false');
+          // small focus: ensure login modal elements focusable if opened later
+        };
+
+        // Listen for transitionend (fallback to timeout)
+        const tHandler = (ev) => {
+          if(ev.target === splashEl){
+            splashEl.removeEventListener('transitionend', tHandler);
+            removeSplash();
+          }
+        };
+        splashEl.addEventListener('transitionend', tHandler);
+
+        // Safety fallback: if transitionend doesn't fire, remove after 900ms
+        setTimeout(()=> {
+          if(splashEl.style.display !== 'none') removeSplash();
+        }, 900);
+      } catch(err){
+        // In case something unexpected happens, force show the app
+        splashEl.style.display = 'none'; appRoot.setAttribute('aria-hidden','false');
+      }
+    }
+
+    // Buttons to enter/skip — these are user gestures: safe to start audio and un-hide app
+    $('#enterSite').addEventListener('click', async ()=>{
+      // try to play audio if src present
+      try { if(bgAudio.src){ await bgAudio.play(); audioToggle.textContent = '🔊 Audio: On'; } } catch(e){ /* ignore autoplay block */ }
+      hideSplashAndRevealApp();
+    });
+    $('#skipSplash').addEventListener('click', ()=>{
+      hideSplashAndRevealApp();
+    });
+
+    // If user clicks splash background accidentally, allow click to remove (accessible)
+    splashEl.addEventListener('click', (ev)=> {
+      if(ev.target === splashEl) hideSplashAndRevealApp();
+    });
+
+    /* Safety: If DOM is already interactive but splash stuck (older browsers), try auto-remove after 6s */
+    setTimeout(()=> {
+      if(splashEl && splashEl.style.display !== 'none'){
+        // Only if user hasn't yet interacted (avoid surprising them)
+        if(!document.hidden){
+          // don't auto-play audio; just remove splash to prevent stuck state
+          hideSplashAndRevealApp();
+        }
+      }
+    }, 6000);
+
+    /* ========== Initialization ========== */
+    (function init(){
+      renderMovies();
+      renderUserArea();
+      renderBookings();
+      renderSeatmap();
+      // make sure modalBack is hidden initially
+      $('#modalBack').style.display = 'none';
+      $('#modalBack').setAttribute('aria-hidden','true');
+      // appRoot hidden attribute while splash shows
+      appRoot.setAttribute('aria-hidden','true');
+    })();
+  </script> 
+ 
+</body></html>
